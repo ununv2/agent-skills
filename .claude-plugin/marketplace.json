@@ -74,10 +74,17 @@
     },
     {
       "name": "workflow",
-      "description": "Feature workflow skills",
+      "description": "Feature workflow skills and the deliver multi-agent pipeline",
       "source": "./",
       "strict": false,
+      "agents": [
+        "./skills/workflow/deliver/subagents/deliver-architect.md",
+        "./skills/workflow/deliver/subagents/deliver-implementer.md",
+        "./skills/workflow/deliver/subagents/deliver-reviewer.md",
+        "./skills/workflow/deliver/subagents/deliver-ux.md"
+      ],
       "skills": [
+        "./skills/workflow/deliver",
         "./skills/workflow/feature",
         "./skills/workflow/feature-build",
         "./skills/workflow/feature-design",
