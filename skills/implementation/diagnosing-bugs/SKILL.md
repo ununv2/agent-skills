@@ -28,7 +28,7 @@ Spend disproportionate effort here. **Be aggressive. Be creative. Refuse to give
 7. **Property / fuzz loop.** If the bug is "sometimes wrong output", run 1000 random inputs and look for the failure mode.
 8. **Bisection harness.** If the bug appeared between two known states (commit, dataset, version), automate "boot at state X, check, repeat" so you can `git bisect run` it.
 9. **Differential loop.** Run the same input through old-version vs new-version (or two configs) and diff outputs.
-10. **HITL bash script.** Last resort. If a human must click, drive _them_ with `scripts/hitl-loop.template.sh` so the loop is still structured. Captured output feeds back to you.
+10. **HITL bash script.** Last resort. If a human must click, write a script that prints one step at a time, waits for the human to confirm, and records what they report, so the loop is still structured. Captured output feeds back to you.
 
 Build the right feedback loop, and the bug is 90% fixed.
 
@@ -68,6 +68,8 @@ Do not proceed until you reproduce the bug.
 
 Generate **3–5 ranked hypotheses** before testing any of them. Single-hypothesis generation anchors on the first plausible idea.
 
+**Mine a working example.** Find similar code in the same codebase that works (another endpoint, another caller, the previous version). List every difference between it and the broken path, however small — do not pre-filter with "that can't matter". Each difference is a hypothesis candidate. If the broken code follows a reference pattern or library example, read that reference completely before hypothesising.
+
 Each hypothesis must be **falsifiable**: state the prediction it makes.
 
 > Format: "If <X> is the cause, then <changing Y> will make the bug disappear / <changing Z> will make it worse."
@@ -85,6 +87,8 @@ Tool preference:
 1. **Debugger / REPL inspection** if the env supports it. One breakpoint beats ten logs.
 2. **Targeted logs** at the boundaries that distinguish hypotheses.
 3. Never "log everything and grep".
+
+**Trace bad values backward to their source.** When the symptom appears deep in a call stack (wrong path, empty value, bad state), the line that fails is rarely the cause. Ask what called it and with which value, then repeat up the chain until you reach where the bad value was first produced. Fix there, not at the symptom. If the chain is hard to follow by reading, log the value plus `new Error().stack` (or the language's equivalent) just before the failing operation.
 
 **Tag every debug log** with a unique prefix, e.g. `[DEBUG-a4f2]`. Cleanup at the end becomes a single grep. Untagged logs survive; tagged logs die.
 
@@ -117,6 +121,17 @@ Required before declaring done:
 - [ ] The hypothesis that turned out correct is stated in the commit / PR message — so the next debugger learns
 
 **Then ask: what would have prevented this bug?** If the answer involves architectural change (no good test seam, tangled callers, hidden coupling) hand off to the `/improve-codebase-architecture` skill with the specifics. Make the recommendation **after** the fix is in, not before — you have more information now than when you started.
+
+## When the cause is outside the code
+
+Sometimes a working loop and tested hypotheses show the cause is truly external: a third-party outage, a vendor bug, a network or timing condition you do not control. Then:
+
+1. State the evidence that puts the cause outside the code — which hypotheses were falsified and how.
+2. Add handling at the boundary (retry with backoff, timeout, clear error message) instead of a patch at the symptom.
+3. Add logging or monitoring that captures the next occurrence.
+4. Record what was investigated in the commit / PR message.
+
+Be suspicious of this exit: most "external" causes are an incomplete investigation. Take it only after Phase 3's hypotheses are tested, not instead of testing them.
 
 ## Rationalizations that mean STOP
 
